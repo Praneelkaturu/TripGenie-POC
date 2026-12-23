@@ -1,0 +1,109 @@
+﻿import json
+from pathlib import Path
+from typing import Optional
+
+from pydantic import ValidationError
+
+from core.schemas import (
+    Airport,
+    FlightOffer,
+    HotelOffer,
+    TripRequest,
+    WeatherReport,
+)
+from providers.base import (
+    ProviderError,
+    WeatherProvider,
+    FlightProvider,
+    HotelProvider,
+)
+
+
+MOCK_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "mock"
+
+
+def load_mock_data(filename: str):
+    file_path = MOCK_DATA_DIR / filename
+
+    try:
+        with file_path.open("r", encoding="utf-8") as file:
+            return json.load(file)
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        raise ProviderError(f"Could not load mock data: {filename}") from exc
+
+
+def build_models(data: list, model) -> list:
+    """Convert JSON records into validated Pydantic model objects."""
+    results = []
+
+    for item in data:
+        try:
+            results.append(model(**item))
+        except ValidationError:
+            continue
+
+    return results
+
+
+class MockWeatherProvider(WeatherProvider):
+
+    def __init__(self):
+        self.data = load_mock_data("weather.json")
+
+    async def get_weather(
+        self,
+        airport: Airport,
+        start,
+        end,
+    ) -> WeatherReport:
+        try:
+            return WeatherReport(**self.data)
+        except ValidationError as exc:
+            raise ProviderError("Invalid mock weather data") from exc
+
+
+class MockFlightProvider(FlightProvider):
+
+    def __init__(self, fail: bool = False):
+        self.fail = fail
+        self.data = load_mock_data("flights.json")
+
+    async def search(self, req: TripRequest) -> list[FlightOffer]:
+        if self.fail:
+            raise ProviderError("Mock flight provider failure")
+
+        return build_models(self.data, FlightOffer)
+
+    async def get_return_leg(
+        self,
+        offer: FlightOffer,
+        req: TripRequest,
+    ) -> FlightOffer:
+        return offer
+
+    async def get_booking_url(
+        self,
+        offer: FlightOffer,
+        req: TripRequest,
+    ) -> Optional[str]:
+        return offer.booking_url
+
+
+class MockHotelProvider(HotelProvider):
+
+    def __init__(self):
+        self.data = load_mock_data("hotels.json")
+
+    async def search(
+        self,
+        req: TripRequest,
+        destination: Airport,
+    ) -> list[HotelOffer]:
+        return build_models(self.data, HotelOffer)
+
+    async def get_booking_url(
+        self,
+        offer: HotelOffer,
+        req: TripRequest,
+    ) -> Optional[str]:
+        return offer.booking_url
