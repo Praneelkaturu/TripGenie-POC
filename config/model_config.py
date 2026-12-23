@@ -1,0 +1,7 @@
+OLLAMA_HOST = "http://localhost:11434"
+OLLAMA_MODEL = "qwen3.5:4b"
+
+NUM_CTX = 4096
+NUM_PREDICT = 500
+KEEP_ALIVE = "30m"
+LLM_TIMEOUT_S = 60

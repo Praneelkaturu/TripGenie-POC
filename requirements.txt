@@ -1,0 +1,8 @@
+ollama
+langgraph
+pydantic
+python-dotenv
+httpx
+rich
+pytest
+pytest-asyncio
