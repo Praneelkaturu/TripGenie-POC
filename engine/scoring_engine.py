@@ -1,4 +1,4 @@
-﻿from core.schemas import (
+from core.schemas import (
     Combination,
     FlightOffer,
     HotelOffer,
@@ -151,9 +151,13 @@ def score_hotel_quality(
         score -= 20
         missing_data.append("Breakfast preference not met")
 
+    if h.free_cancellation is None:
+        missing_data.append("Free cancellation unknown; treated as not free")
+
     if preferences.free_cancellation and h.free_cancellation is not True:
         score -= 20
-        missing_data.append("Free cancellation unavailable or unknown")
+        if h.free_cancellation is False:
+            missing_data.append("Free cancellation preference not met")
 
     if preferences.min_stars is not None:
         if hotel_stars is None or hotel_stars < preferences.min_stars:

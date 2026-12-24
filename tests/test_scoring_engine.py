@@ -245,4 +245,73 @@ def test_over_budget_pairs_do_not_receive_main_labels():
             assert item.label == Label.OVER_BUDGET
 
 
+def test_unknown_free_cancellation_is_reported_without_penalty():
+    req = make_request()
+    hotel_unknown = make_hotel('unknown', 10000, cancellation=None)
+    hotel_known = make_hotel('known', 10000, cancellation=True)
 
+    unknown_score, missing_data = score_hotel_quality(hotel_unknown, req)
+    known_score, _ = score_hotel_quality(hotel_known, req)
+
+    assert unknown_score == known_score
+    assert "Free cancellation unknown; treated as not free" in missing_data
+
+
+def test_over_budget_alternatives_enforce_exact_ten_percent_boundary():
+    req = make_request()
+
+    eligible = make_combination(
+        make_flight("F1", 33000),
+        make_hotel("H1", 27500),
+        False,
+    )
+    flight_too_expensive = make_combination(
+        make_flight("F2", 33001),
+        make_hotel("H2", 27500),
+        False,
+    )
+    hotel_too_expensive = make_combination(
+        make_flight("F3", 33000),
+        make_hotel("H3", 27501),
+        False,
+    )
+
+    ranked = score_combinations(
+        [eligible, flight_too_expensive, hotel_too_expensive], req
+    )
+    recommendations = pick_recommendations(ranked, req)
+
+    over_budget = [
+        item for item in recommendations
+        if item.label == Label.OVER_BUDGET
+    ]
+
+    assert len(over_budget) == 1
+    assert over_budget[0].combination.flight.offer_id == "F1"
+
+
+def test_over_budget_alternative_respects_total_limit_boundary():
+    req = make_request()
+    req.total_limit_inr = 50000
+
+    eligible = make_combination(
+        make_flight("F1", 30000),
+        make_hotel("H1", 25000),
+        False,
+    )
+    too_expensive = make_combination(
+        make_flight("F2", 30000),
+        make_hotel("H2", 25001),
+        False,
+    )
+
+    ranked = score_combinations([eligible, too_expensive], req)
+    recommendations = pick_recommendations(ranked, req)
+
+    over_budget = [
+        item for item in recommendations
+        if item.label == Label.OVER_BUDGET
+    ]
+
+    assert len(over_budget) == 1
+    assert over_budget[0].combination.flight.offer_id == "F1"
