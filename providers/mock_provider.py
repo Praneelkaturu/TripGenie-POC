@@ -30,7 +30,9 @@ def load_mock_data(filename: str):
         with file_path.open("r", encoding="utf-8") as file:
             return json.load(file)
     except (FileNotFoundError, json.JSONDecodeError) as exc:
-        raise ProviderError(f"Could not load mock data: {filename}") from exc
+        raise ProviderError(
+            f"Could not load mock data: {filename}"
+        ) from exc
 
 
 def build_models(
@@ -38,6 +40,7 @@ def build_models(
     model,
     checked_at: datetime | None = None,
     stale_offer_id: str | None = None,
+    warnings: Optional[list[str]] = None,
 ) -> list:
     """Convert JSON records into validated Pydantic model objects."""
     results = []
@@ -53,8 +56,19 @@ def build_models(
                     item["checked_at"] = checked_at - timedelta(hours=2)
 
             results.append(model(**item))
-        except ValidationError:
-            continue
+
+        except ValidationError as exc:
+            if warnings is not None:
+                offer_id = item.get("offer_id", "Unknown offer")
+
+                reasons = "; ".join(
+                    f'{error["msg"]} (received: {error.get("input")})'
+                    for error in exc.errors()
+                )
+
+                warnings.append(
+                    f"{offer_id} was dropped: {reasons}"
+                )
 
     return results
 
@@ -73,7 +87,9 @@ class MockWeatherProvider(WeatherProvider):
         try:
             return WeatherReport(**self.data)
         except ValidationError as exc:
-            raise ProviderError("Invalid mock weather data") from exc
+            raise ProviderError(
+                "Invalid mock weather data"
+            ) from exc
 
 
 class MockFlightProvider(FlightProvider):
@@ -81,11 +97,19 @@ class MockFlightProvider(FlightProvider):
     def __init__(self, fail: bool = False):
         self.fail = fail
         self.data = load_mock_data("flights.json")
+        self.warnings: list[str] = []
 
-    async def search(self, req: TripRequest) -> list[FlightOffer]:
+    async def search(
+        self,
+        req: TripRequest,
+    ) -> list[FlightOffer]:
+
         if self.fail:
-            raise ProviderError("Mock flight provider failure")
+            raise ProviderError(
+                "Mock flight provider failure"
+            )
 
+        self.warnings.clear()
         now = datetime.now(timezone.utc)
 
         return build_models(
@@ -93,6 +117,7 @@ class MockFlightProvider(FlightProvider):
             FlightOffer,
             checked_at=now,
             stale_offer_id="FL014",
+            warnings=self.warnings,
         )
 
     async def get_return_leg(
