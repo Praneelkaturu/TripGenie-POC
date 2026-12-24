@@ -1,5 +1,4 @@
-
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -11,6 +10,7 @@ from core.schemas import (
     WeatherReport,
 )
 from providers.base import ProviderError
+from engine.offer_filter import mark_freshness
 from providers.mock_provider import (
     MockWeatherProvider,
     MockFlightProvider,
@@ -128,3 +128,43 @@ async def test_mock_hotel_provider_includes_special_cases(
     assert len(estimated_offers) == 1
     assert len(missing_rating_offers) == 2
     assert len(over_budget_offers) == 3
+
+
+@pytest.mark.asyncio
+async def test_mock_flight_provider_uses_current_utc_freshness(sample_request):
+    provider = MockFlightProvider()
+    now = datetime.now(timezone.utc)
+
+    offers = await provider.search(sample_request)
+    mark_freshness(offers, now, 30)
+
+    stale_offer = next(offer for offer in offers if offer.offer_id == "FL014")
+    fresh_offers = [offer for offer in offers if offer.offer_id != "FL014"]
+
+    assert stale_offer.status.value == "stale"
+    assert all(offer.checked_at.tzinfo is not None for offer in offers)
+    assert all(offer.status.value == "available" for offer in fresh_offers)
+    assert all(
+        abs((now - offer.checked_at).total_seconds()) < 60
+        for offer in fresh_offers
+    )
+
+
+@pytest.mark.asyncio
+async def test_mock_hotel_provider_uses_current_utc_timestamps(
+    sample_request,
+    sample_airport,
+):
+    provider = MockHotelProvider()
+    now = datetime.now(timezone.utc)
+
+    offers = await provider.search(sample_request, sample_airport)
+    mark_freshness(offers, now, 30)
+
+    assert len(offers) == 15
+    assert all(offer.checked_at.tzinfo is not None for offer in offers)
+    assert all(offer.status.value == "available" for offer in offers)
+    assert all(
+        abs((now - offer.checked_at).total_seconds()) < 60
+        for offer in offers
+    )
