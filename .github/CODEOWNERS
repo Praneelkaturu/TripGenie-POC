@@ -1,0 +1,6 @@
+# Code owners for TripGenie.
+# GitHub requests a review from these people on every pull request.
+# With "Require review from Code Owners" on, an approval from any one of them is needed.
+# A pull request's author is skipped, so the other owner reviews it.
+
+* @prathyusha13 @vijaykaturu-lucee
