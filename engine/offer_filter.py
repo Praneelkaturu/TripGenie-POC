@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Callable, TypeVar
 
 from core.schemas import FlightOffer, HotelOffer, TripRequest, OfferStatus
@@ -8,13 +8,21 @@ T = TypeVar("T")
 
 
 def mark_freshness(offers: list, now: datetime, fresh_minutes: int) -> list:
-    """Mark offers older than the freshness limit as stale."""
+    """Mark available offers older than the freshness limit as stale."""
     freshness_limit = timedelta(minutes=fresh_minutes)
 
     for offer in offers:
-        age = now - offer.checked_at
+        checked_at = offer.checked_at
 
-        if age > freshness_limit:
+        if checked_at.tzinfo is None:
+            checked_at = checked_at.replace(tzinfo=timezone.utc)
+
+        age = now - checked_at
+
+        if (
+            age > freshness_limit
+            and offer.status == OfferStatus.AVAILABLE
+        ):
             offer.status = OfferStatus.STALE
 
     return offers
@@ -63,7 +71,9 @@ def filter_flights(
         reason = _drop_reason(offer)
 
         if reason is not None:
-            warnings.append(f"Flight {getattr(offer, 'offer_id', 'unknown')} dropped: {reason}")
+            warnings.append(
+                f"Flight {getattr(offer, 'offer_id', 'unknown')} dropped: {reason}"
+            )
             continue
 
         if offer.price_inr > maximum_price:
@@ -91,7 +101,9 @@ def filter_hotels(
         reason = _drop_reason(offer)
 
         if reason is not None:
-            warnings.append(f"Hotel {getattr(offer, 'offer_id', 'unknown')} dropped: {reason}")
+            warnings.append(
+                f"Hotel {getattr(offer, 'offer_id', 'unknown')} dropped: {reason}"
+            )
             continue
 
         if offer.total_price_inr > maximum_price:
@@ -111,6 +123,7 @@ def keep_top(
     n: int = 10,
 ) -> list[T]:
     """Keep the highest-scoring offers; cheaper offers win score ties."""
+
     def sort_key(offer):
         price = _price(offer)
 
