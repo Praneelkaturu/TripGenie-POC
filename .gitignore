@@ -3,3 +3,4 @@ venv/
 data/tripgenie.db
 logs/
 __pycache__/
+/docs/
