@@ -156,3 +156,30 @@ def test_keep_top_orders_by_highest_score_first():
         "FL003",
         "FL001",
     ]
+
+
+def test_naive_timestamp_is_treated_as_utc():
+    now = datetime.now(timezone.utc)
+    flight = make_flight(
+        checked_at=(now - timedelta(minutes=31)).replace(tzinfo=None)
+    )
+
+    result = mark_freshness([flight], now, 30)
+
+    assert result[0].status == OfferStatus.STALE
+
+
+def test_old_unavailable_flight_remains_unavailable(sample_request):
+    now = datetime.now(timezone.utc)
+    flight = make_flight(
+        status=OfferStatus.UNAVAILABLE,
+        checked_at=now - timedelta(hours=2),
+    )
+
+    mark_freshness([flight], now, 30)
+    kept, warnings = filter_flights([flight], sample_request)
+
+    assert flight.status == OfferStatus.UNAVAILABLE
+    assert kept == []
+    assert any("offer is unavailable" in warning for warning in warnings)
+

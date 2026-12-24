@@ -1,5 +1,5 @@
-
-import json
+﻿import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -38,6 +38,8 @@ def load_mock_data(filename: str):
 def build_models(
     data: list,
     model,
+    checked_at: datetime | None = None,
+    stale_offer_id: str | None = None,
     warnings: Optional[list[str]] = None,
 ) -> list:
     """Convert JSON records into validated Pydantic model objects."""
@@ -45,6 +47,14 @@ def build_models(
 
     for item in data:
         try:
+            item = dict(item)
+
+            if checked_at is not None and "checked_at" in item:
+                item["checked_at"] = checked_at
+
+                if item.get("offer_id") == stale_offer_id:
+                    item["checked_at"] = checked_at - timedelta(hours=2)
+
             results.append(model(**item))
 
         except ValidationError as exc:
@@ -100,10 +110,13 @@ class MockFlightProvider(FlightProvider):
             )
 
         self.warnings.clear()
+        now = datetime.now(timezone.utc)
 
         return build_models(
             self.data,
             FlightOffer,
+            checked_at=now,
+            stale_offer_id="FL014",
             warnings=self.warnings,
         )
 
@@ -132,7 +145,13 @@ class MockHotelProvider(HotelProvider):
         req: TripRequest,
         destination: Airport,
     ) -> list[HotelOffer]:
-        return build_models(self.data, HotelOffer)
+        now = datetime.now(timezone.utc)
+
+        return build_models(
+            self.data,
+            HotelOffer,
+            checked_at=now,
+        )
 
     async def get_booking_url(
         self,
