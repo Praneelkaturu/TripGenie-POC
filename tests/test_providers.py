@@ -1,4 +1,3 @@
-
 from datetime import date
 
 import pytest
@@ -75,8 +74,12 @@ async def test_mock_flight_provider_returns_valid_inr_offers(
     assert all(offer.provider == "mock" for offer in offers)
     assert all(offer.currency == "INR" for offer in offers)
 
-    # The invalid USD record must not be returned.
     assert "FL015" not in [offer.offer_id for offer in offers]
+
+    assert any(
+        "FL015" in warning and "USD" in warning
+        for warning in provider.warnings
+    )
 
 
 @pytest.mark.asyncio
