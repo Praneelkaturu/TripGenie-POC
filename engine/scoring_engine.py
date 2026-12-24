@@ -205,7 +205,7 @@ def score_combinations(
             missing_data=flight_missing + hotel_missing,
         )
 
-    return sorted(
+    ranked = sorted(
         combos,
         key=lambda c: (
             -(c.scores.overall if c.scores else 0),
@@ -215,9 +215,15 @@ def score_combinations(
         ),
     )
 
+    for position, combo in enumerate(ranked, start=1):
+        combo.rank = position
+
+    return ranked
+
 
 def pick_recommendations(
     combos: list[Combination],
+    req: TripRequest,
 ) -> list[Recommendation]:
     within_budget = [c for c in combos if c.within_budget]
     over_budget = [c for c in combos if not c.within_budget]
@@ -225,9 +231,11 @@ def pick_recommendations(
     selected = []
     used_ids = set()
 
-    def add_recommendation(combo: Combination, label: Label) -> None:
-        pair_id = (combo.flight.offer_id, combo.hotel.offer_id)
-        used_ids.add(pair_id)
+    def pair_id(combo):
+        return (combo.flight.offer_id, combo.hotel.offer_id)
+
+    def add_recommendation(combo, label):
+        used_ids.add(pair_id(combo))
         selected.append(
             Recommendation(
                 combination=combo,
@@ -236,60 +244,64 @@ def pick_recommendations(
             )
         )
 
-    if within_budget:
-        best = within_budget[0]
-        add_recommendation(best, Label.BEST_OVERALL)
+    label_order = (
+        (Label.BEST_OVERALL, within_budget),
+        (
+            Label.CHEAPEST,
+            sorted(
+                within_budget,
+                key=lambda c: (
+                    c.total_inr,
+                    c.flight.offer_id,
+                    c.hotel.offer_id,
+                ),
+            ),
+        ),
+        (
+            Label.MOST_COMFORTABLE,
+            sorted(
+                within_budget,
+                key=lambda c: (
+                    -(
+                        (c.scores.flight_convenience if c.scores else 0)
+                        + (c.scores.hotel_quality if c.scores else 0)
+                    ),
+                    c.total_inr,
+                    c.flight.offer_id,
+                    c.hotel.offer_id,
+                ),
+            ),
+        ),
+    )
 
-        cheapest = min(
-            within_budget,
+    for label, ordered_combos in label_order:
+        for combo in ordered_combos:
+            if pair_id(combo) not in used_ids:
+                add_recommendation(combo, label)
+                break
+
+    if len(within_budget) < 3:
+        eligible_over_budget = [
+            c for c in over_budget
+            if c.flight.price_inr <= req.flight_budget_inr * 1.10
+            and c.hotel.total_price_inr <= req.hotel_budget_inr * 1.10
+            and (
+                req.total_limit_inr is None
+                or c.total_inr <= req.total_limit_inr * 1.10
+            )
+        ]
+
+        eligible_over_budget.sort(
             key=lambda c: (
+                -(c.scores.overall if c.scores else 0),
                 c.total_inr,
                 c.flight.offer_id,
                 c.hotel.offer_id,
-            ),
-        )
-        if (cheapest.flight.offer_id, cheapest.hotel.offer_id) not in used_ids:
-            add_recommendation(cheapest, Label.CHEAPEST)
-
-        comfortable = max(
-            within_budget,
-            key=lambda c: (
-                (c.scores.flight_convenience if c.scores else 0)
-                + (c.scores.hotel_quality if c.scores else 0),
-                -c.total_inr,
-                c.flight.offer_id,
-                c.hotel.offer_id,
-            ),
-        )
-        if (comfortable.flight.offer_id, comfortable.hotel.offer_id) not in used_ids:
-            add_recommendation(comfortable, Label.MOST_COMFORTABLE)
-
-    # Fill any unassigned main label with the next distinct within-budget pair.
-    for label in (Label.BEST_OVERALL, Label.CHEAPEST, Label.MOST_COMFORTABLE):
-        if sum(1 for item in selected if item.label == label) == 0:
-            for combo in within_budget:
-                pair_id = (combo.flight.offer_id, combo.hotel.offer_id)
-                if pair_id not in used_ids:
-                    add_recommendation(combo, label)
-                    break
-
-    # Over-budget alternatives are separate and limited to 10% above the
-    # applicable total trip budget.
-    if within_budget:
-        reference_budget = max(c.total_inr for c in within_budget)
-    else:
-        reference_budget = min(
-            (c.total_inr for c in over_budget),
-            default=0,
+            )
         )
 
-    eligible_over_budget = [
-        c for c in over_budget
-        if reference_budget > 0
-        and c.total_inr <= reference_budget * 1.10
-    ]
-
-    for combo in eligible_over_budget[:3]:
-        add_recommendation(combo, Label.OVER_BUDGET)
+        for combo in eligible_over_budget[:3]:
+            if pair_id(combo) not in used_ids:
+                add_recommendation(combo, Label.OVER_BUDGET)
 
     return selected

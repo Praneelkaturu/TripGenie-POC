@@ -1,4 +1,4 @@
-﻿from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from core.schemas import (
     FlightOffer,
@@ -202,7 +202,7 @@ def test_three_main_recommendation_labels_use_distinct_pairs():
     ]
 
     ranked = score_combinations(combos, req)
-    recommendations = pick_recommendations(ranked)
+    recommendations = pick_recommendations(ranked, req)
 
     main = [
         item for item in recommendations
@@ -238,10 +238,11 @@ def test_over_budget_pairs_do_not_receive_main_labels():
     ]
 
     ranked = score_combinations(combos, req)
-    recommendations = pick_recommendations(ranked)
+    recommendations = pick_recommendations(ranked, req)
 
     for item in recommendations:
         if not item.combination.within_budget:
             assert item.label == Label.OVER_BUDGET
+
 
 
