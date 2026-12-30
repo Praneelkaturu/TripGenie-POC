@@ -123,3 +123,22 @@ def test_pair_explanation_formats_inr():
     assert "INR 32,000" in result
     assert "Best Overall" in result
     assert "None" not in result
+
+
+def test_hotel_summary_marks_an_estimated_total():
+    result = hotel_summary(
+        sample_hotel(total_price_inr=14000, total_is_estimated=True)
+    )
+    assert "INR 14,000 estimated total" in result
+
+
+def test_hotel_summary_says_whether_breakfast_is_included():
+    assert "breakfast: yes" in hotel_summary(
+        sample_hotel(breakfast_included=True)
+    )
+    assert "breakfast: no" in hotel_summary(
+        sample_hotel(breakfast_included=False)
+    )
+    assert "breakfast: unknown" in hotel_summary(
+        sample_hotel(breakfast_included=None)
+    )
