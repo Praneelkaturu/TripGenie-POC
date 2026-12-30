@@ -1,0 +1,67 @@
+iata,name,city,country_code,latitude,longitude,timezone
+HYD,Rajiv Gandhi International Airport,Hyderabad,IN,17.2403,78.4294,Asia/Kolkata
+DEL,Indira Gandhi International Airport,Delhi,IN,28.5562,77.1000,Asia/Kolkata
+BOM,Chhatrapati Shivaji Maharaj International Airport,Mumbai,IN,19.0896,72.8656,Asia/Kolkata
+BLR,Kempegowda International Airport,Bengaluru,IN,13.1986,77.7066,Asia/Kolkata
+MAA,Chennai International Airport,Chennai,IN,12.9941,80.1709,Asia/Kolkata
+CCU,Netaji Subhas Chandra Bose International Airport,Kolkata,IN,22.6547,88.4467,Asia/Kolkata
+COK,Cochin International Airport,Kochi,IN,10.1520,76.4019,Asia/Kolkata
+GOI,Dabolim Airport,Goa,IN,15.3808,73.8314,Asia/Kolkata
+GOX,Manohar International Airport,Goa,IN,15.7443,73.8606,Asia/Kolkata
+PNQ,Pune Airport,Pune,IN,18.5822,73.9197,Asia/Kolkata
+AMD,Sardar Vallabhbhai Patel International Airport,Ahmedabad,IN,23.0772,72.6347,Asia/Kolkata
+JAI,Jaipur International Airport,Jaipur,IN,26.8242,75.8122,Asia/Kolkata
+TRV,Thiruvananthapuram International Airport,Thiruvananthapuram,IN,8.4821,76.9201,Asia/Kolkata
+IXC,Chandigarh International Airport,Chandigarh,IN,30.6735,76.7885,Asia/Kolkata
+LKO,Chaudhary Charan Singh International Airport,Lucknow,IN,26.7606,80.8893,Asia/Kolkata
+PAT,Jay Prakash Narayan Airport,Patna,IN,25.5913,85.0880,Asia/Kolkata
+BBI,Biju Patnaik International Airport,Bhubaneswar,IN,20.2444,85.8178,Asia/Kolkata
+IXB,Bagdogra Airport,Bagdogra,IN,26.6812,88.3286,Asia/Kolkata
+VNS,Lal Bahadur Shastri International Airport,Varanasi,IN,25.4524,82.8593,Asia/Kolkata
+SXR,Sheikh ul Alam International Airport,Srinagar,IN,33.9871,74.7742,Asia/Kolkata
+ATQ,Sri Guru Ram Dass Jee International Airport,Amritsar,IN,31.7096,74.7973,Asia/Kolkata
+IXM,Madurai Airport,Madurai,IN,9.8345,78.0934,Asia/Kolkata
+TRZ,Tiruchirappalli International Airport,Tiruchirappalli,IN,10.7654,78.7097,Asia/Kolkata
+VGA,Vijayawada International Airport,Vijayawada,IN,16.5304,80.7968,Asia/Kolkata
+VTZ,Visakhapatnam Airport,Visakhapatnam,IN,17.7212,83.2245,Asia/Kolkata
+NAG,Dr. Babasaheb Ambedkar International Airport,Nagpur,IN,21.0922,79.0472,Asia/Kolkata
+IDR,Devi Ahilya Bai Holkar Airport,Indore,IN,22.7218,75.8011,Asia/Kolkata
+DIB,Mohanbari Airport,Dibrugarh,IN,27.4839,95.0169,Asia/Kolkata
+IXE,Mangaluru International Airport,Mangaluru,IN,12.9613,74.8901,Asia/Kolkata
+RPR,Swami Vivekananda Airport,Raipur,IN,21.1804,81.7388,Asia/Kolkata
+BKK,Suvarnabhumi Airport,Bangkok,TH,13.6900,100.7501,Asia/Bangkok
+DMK,Don Mueang International Airport,Bangkok,TH,13.9126,100.6068,Asia/Bangkok
+SIN,Changi Airport,Singapore,SG,1.3644,103.9915,Asia/Singapore
+DXB,Dubai International Airport,Dubai,AE,25.2532,55.3657,Asia/Dubai
+DWC,Al Maktoum International Airport,Dubai,AE,24.8960,55.1614,Asia/Dubai
+KUL,Kuala Lumpur International Airport,Kuala Lumpur,MY,2.7456,101.7072,Asia/Kuala_Lumpur
+DPS,Ngurah Rai International Airport,Bali,ID,-8.7482,115.1672,Asia/Makassar
+LHR,Heathrow Airport,London,GB,51.4700,-0.4543,Europe/London
+LGW,Gatwick Airport,London,GB,51.1537,-0.1821,Europe/London
+STN,Stansted Airport,London,GB,51.8850,0.2350,Europe/London
+CDG,Charles de Gaulle Airport,Paris,FR,49.0097,2.5479,Europe/Paris
+ORY,Orly Airport,Paris,FR,48.7262,2.3652,Europe/Paris
+JFK,John F. Kennedy International Airport,New York,US,40.6413,-73.7781,America/New_York
+EWR,Newark Liberty International Airport,New York,US,40.6895,-74.1745,America/New_York
+SFO,San Francisco International Airport,San Francisco,US,37.6213,-122.3790,America/Los_Angeles
+LAX,Los Angeles International Airport,Los Angeles,US,33.9416,-118.4085,America/Los_Angeles
+ORD,O'Hare International Airport,Chicago,US,41.9742,-87.9073,America/Chicago
+YYZ,Toronto Pearson International Airport,Toronto,CA,43.6777,-79.6248,America/Toronto
+YVR,Vancouver International Airport,Vancouver,CA,49.1967,-123.1815,America/Vancouver
+SYD,Sydney Kingsford Smith Airport,Sydney,AU,-33.9399,151.1753,Australia/Sydney
+MEL,Melbourne Airport,Melbourne,AU,-37.6733,144.8433,Australia/Melbourne
+HND,Haneda Airport,Tokyo,JP,35.5494,139.7798,Asia/Tokyo
+NRT,Narita International Airport,Tokyo,JP,35.7720,140.3929,Asia/Tokyo
+ICN,Incheon International Airport,Seoul,KR,37.4602,126.4407,Asia/Seoul
+DOH,Hamad International Airport,Doha,QA,25.2731,51.6081,Asia/Qatar
+AUH,Zayed International Airport,Abu Dhabi,AE,24.4330,54.6511,Asia/Dubai
+IST,Istanbul Airport,Istanbul,TR,41.2753,28.7519,Europe/Istanbul
+FRA,Frankfurt Airport,Frankfurt,DE,50.0379,8.5622,Europe/Berlin
+AMS,Amsterdam Airport Schiphol,Amsterdam,NL,52.3105,4.7683,Europe/Amsterdam
+ZRH,Zurich Airport,Zurich,CH,47.4581,8.5555,Europe/Zurich
+MUC,Munich Airport,Munich,DE,48.3538,11.7861,Europe/Berlin
+FCO,Leonardo da Vinci International Airport,Rome,IT,41.8003,12.2389,Europe/Rome
+BCN,Barcelona-El Prat Airport,Barcelona,ES,41.2974,2.0833,Europe/Madrid
+MAD,Adolfo Suárez Madrid-Barajas Airport,Madrid,ES,40.4983,-3.5676,Europe/Madrid
+JNB,O. R. Tambo International Airport,Johannesburg,ZA,-26.1367,28.2411,Africa/Johannesburg
+CAI,Cairo International Airport,Cairo,EG,30.1219,31.4056,Africa/Cairo
