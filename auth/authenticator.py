@@ -28,14 +28,20 @@ def login(
     read_password: Callable[[str], str] = getpass.getpass,
 ) -> bool:
     if failures_in_last_minutes(LOCK_MINUTES) >= MAX_TRIES:
+        print(
+            f"Too many wrong passwords. Please wait "
+            f"{LOCK_MINUTES} minutes and try again."
+        )
         return False
 
-    for _ in range(MAX_TRIES):
+    for attempt in range(1, MAX_TRIES + 1):
         candidate = read_password("TripGenie password: ")
         success = check_password(candidate)
         record_attempt(success)
 
         if success:
             return True
+
+        print(f"Wrong password ({attempt}/{MAX_TRIES}).")
 
     return False
