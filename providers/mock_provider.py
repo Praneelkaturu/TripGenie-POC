@@ -139,18 +139,21 @@ class MockHotelProvider(HotelProvider):
 
     def __init__(self):
         self.data = load_mock_data("hotels.json")
+        self.warnings: list[str] = []
 
     async def search(
         self,
         req: TripRequest,
         destination: Airport,
     ) -> list[HotelOffer]:
+        self.warnings.clear()
         now = datetime.now(timezone.utc)
 
         return build_models(
             self.data,
             HotelOffer,
             checked_at=now,
+            warnings=self.warnings,
         )
 
     async def get_booking_url(

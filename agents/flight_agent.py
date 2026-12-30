@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from agents.templates import flight_summary
 from core.schemas import AgentEnvelope, FlightOffer, TripRequest
+from utils.logger import redact
 from providers.base import FlightProvider, ProviderError
 
 
@@ -83,5 +84,5 @@ async def run_flight_agent(
             results=[],
             summary="Flight search failed.",
             warnings=warnings,
-            error=_safe_error(str(exc)),
+            error=_safe_error(redact(str(exc))),
         )

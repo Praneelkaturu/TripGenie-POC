@@ -3,6 +3,7 @@ import re
 
 from agents.templates import hotel_summary
 from core.schemas import AgentEnvelope, Airport, HotelOffer, TripRequest
+from utils.logger import redact
 from providers.base import HotelProvider, ProviderError
 
 
@@ -26,6 +27,13 @@ async def run_hotel_agent(
 
     try:
         offers = await provider.search(req, destination)
+
+        provider_warnings = getattr(provider, "warnings", [])
+        warnings.extend(provider_warnings)
+
+        if provider_warnings:
+            offers_dropped = True
+
         valid_offers: list[HotelOffer] = []
 
         for offer in offers:
@@ -45,6 +53,17 @@ async def run_hotel_agent(
             if offer.overall_rating is None:
                 warnings.append(
                     f"{offer.offer_id} has unknown hotel rating."
+                )
+
+            if offer.location_rating is None:
+                warnings.append(
+                    f"{offer.offer_id} has unknown location rating."
+                )
+
+            if offer.free_cancellation is None:
+                warnings.append(
+                    f"{offer.offer_id} has unknown free cancellation; "
+                    f"treated as not free."
                 )
 
             if offer.taxes_included == "unknown":
@@ -86,5 +105,5 @@ async def run_hotel_agent(
             results=[],
             summary="Hotel search failed.",
             warnings=warnings,
-            error=_safe_error(str(exc)),
+            error=_safe_error(redact(str(exc))),
         )
