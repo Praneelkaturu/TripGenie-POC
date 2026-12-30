@@ -1,10 +1,10 @@
-﻿from datetime import date
+﻿from datetime import date, datetime, timezone
 
 import pytest
 
 from agents.flight_agent import run_flight_agent
 from agents.hotel_agent import run_hotel_agent
-from core.schemas import Airport, TripRequest
+from core.schemas import Airport, HotelOffer, TripRequest
 from providers.base import ProviderError
 from providers.mock_provider import MockFlightProvider, MockHotelProvider
 
@@ -156,3 +156,118 @@ async def test_hotel_agent_redacts_api_key(sample_request, sample_destination):
     assert result.status == "failed"
     assert "TEST_SECRET_456" not in result.error
     assert "[REDACTED]" in result.error
+
+
+@pytest.mark.asyncio
+async def test_hotel_agent_warns_when_a_usd_hotel_is_dropped(
+    sample_request,
+    sample_destination,
+):
+    provider = MockHotelProvider()
+    usd_hotel = dict(provider.data[0], offer_id="HT016", currency="USD")
+    provider.data = provider.data + [usd_hotel]
+
+    result = await run_hotel_agent(
+        provider,
+        sample_request,
+        sample_destination,
+        "mock",
+    )
+
+    assert result.status == "partial"
+    assert all(offer.offer_id != "HT016" for offer in result.results)
+    assert any(
+        "HT016" in warning and "USD" in warning
+        for warning in result.warnings
+    )
+
+
+class OneHotelProvider:
+    def __init__(self, hotel):
+        self.hotel = hotel
+
+    async def search(self, req, destination):
+        return [self.hotel]
+
+    async def get_booking_url(self, offer, req):
+        return None
+
+
+@pytest.mark.asyncio
+async def test_hotel_agent_warns_about_unknown_location_rating_and_free_cancellation(
+    sample_request,
+    sample_destination,
+):
+    hotel = HotelOffer(
+        offer_id="HT900",
+        provider="mock",
+        name="Lake View",
+        hotel_class=4,
+        overall_rating=4.2,
+        location_rating=None,
+        free_cancellation=None,
+        taxes_included="yes",
+        total_price_inr=18000,
+        checked_at=datetime.now(timezone.utc),
+    )
+
+    result = await run_hotel_agent(
+        OneHotelProvider(hotel),
+        sample_request,
+        sample_destination,
+        "mock",
+    )
+
+    assert any(
+        "HT900" in warning and "location rating" in warning
+        for warning in result.warnings
+    )
+    assert any(
+        "HT900" in warning and "free cancellation" in warning
+        for warning in result.warnings
+    )
+
+
+class KeyInMessageFlightProvider:
+    async def search(self, req):
+        raise ProviderError("SerpApi refused key FAKE_KEY_123")
+
+    async def get_return_leg(self, offer, req):
+        return offer
+
+    async def get_booking_url(self, offer, req):
+        return None
+
+
+class KeyInMessageHotelProvider:
+    async def search(self, req, destination):
+        raise ProviderError("SerpApi refused key FAKE_KEY_123")
+
+    async def get_booking_url(self, offer, req):
+        return None
+
+
+@pytest.mark.asyncio
+async def test_agent_errors_go_through_redact(
+    sample_request,
+    sample_destination,
+    monkeypatch,
+):
+    monkeypatch.setattr("utils.logger.SERPAPI_KEY", "FAKE_KEY_123")
+
+    flight = await run_flight_agent(
+        KeyInMessageFlightProvider(),
+        sample_request,
+        "mock",
+    )
+    hotel = await run_hotel_agent(
+        KeyInMessageHotelProvider(),
+        sample_request,
+        sample_destination,
+        "mock",
+    )
+
+    assert flight.status == "failed"
+    assert hotel.status == "failed"
+    assert "FAKE_KEY_123" not in flight.error
+    assert "FAKE_KEY_123" not in hotel.error
