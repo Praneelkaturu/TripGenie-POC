@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS trips (
     adults INTEGER,
     rooms INTEGER,
     cabin_class TEXT DEFAULT 'economy',
-    flight_budget_inr INTEGER,
+    flight_budget_inr INTEGER CHECK (flight_budget_inr IS NULL OR flight_budget_inr > 0),
     hotel_budget_inr INTEGER CHECK (hotel_budget_inr IS NULL OR hotel_budget_inr > 0),
     total_limit_inr INTEGER,
     preferences_json TEXT,
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS weather_reports (
 );
 
 CREATE TABLE IF NOT EXISTS flight_offers (
-    offer_id TEXT PRIMARY KEY,
+    offer_id TEXT NOT NULL,
     trip_id TEXT NOT NULL,
     provider TEXT,
     airlines TEXT,
@@ -97,11 +97,12 @@ CREATE TABLE IF NOT EXISTS flight_offers (
     booking_url TEXT,
     checked_at TEXT,
     status TEXT CHECK (status IN ('available', 'stale', 'unavailable')),
-    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE
+    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE,
+    PRIMARY KEY (trip_id, offer_id)
 );
 
 CREATE TABLE IF NOT EXISTS hotel_offers (
-    offer_id TEXT PRIMARY KEY,
+    offer_id TEXT NOT NULL,
     trip_id TEXT NOT NULL,
     provider TEXT,
     property_token TEXT,
@@ -125,7 +126,8 @@ CREATE TABLE IF NOT EXISTS hotel_offers (
     booking_url TEXT,
     checked_at TEXT,
     status TEXT CHECK (status IN ('available', 'stale', 'unavailable')),
-    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE
+    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE,
+    PRIMARY KEY (trip_id, offer_id)
 );
 
 CREATE TABLE IF NOT EXISTS combinations (
@@ -144,8 +146,8 @@ CREATE TABLE IF NOT EXISTS combinations (
     missing_data_json TEXT,
     rank INTEGER,
     FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE,
-    FOREIGN KEY (flight_offer_id) REFERENCES flight_offers(offer_id) ON DELETE CASCADE,
-    FOREIGN KEY (hotel_offer_id) REFERENCES hotel_offers(offer_id) ON DELETE CASCADE
+    FOREIGN KEY (trip_id, flight_offer_id) REFERENCES flight_offers(trip_id, offer_id) ON DELETE CASCADE,
+    FOREIGN KEY (trip_id, hotel_offer_id) REFERENCES hotel_offers(trip_id, offer_id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS recommendations (
@@ -173,7 +175,7 @@ CREATE TABLE IF NOT EXISTS provider_calls (
     duration_ms INTEGER,
     called_at TEXT,
     error_message TEXT,
-    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE
+    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS api_cache (
@@ -197,7 +199,7 @@ CREATE TABLE IF NOT EXISTS llm_calls (
     retried INTEGER,
     used_fallback INTEGER CHECK (used_fallback IN (0, 1)),
     created_at TEXT,
-    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE
+    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_flight_offers_trip_id

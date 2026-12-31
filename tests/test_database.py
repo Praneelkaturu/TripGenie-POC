@@ -1,4 +1,5 @@
-﻿from datetime import datetime, timedelta, timezone
+﻿import sqlite3
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -8,7 +9,7 @@ from storage.database import connect, init_db, cleanup
 @pytest.fixture
 def db():
     conn = connect(":memory:")
-    init_db(conn)
+    init_db(conn, airports_csv=None)
     yield conn
     conn.close()
 
@@ -184,7 +185,7 @@ def test_trip_airport_foreign_keys(db):
 
     assert trip["trip_id"] == "trip-valid"
 
-    with pytest.raises(Exception):
+    with pytest.raises(sqlite3.IntegrityError):
         db.execute(
             """
             INSERT INTO trips (
@@ -298,8 +299,6 @@ def test_deleting_trip_cascades_to_related_records(db):
         "hotel_offers",
         "combinations",
         "recommendations",
-        "provider_calls",
-        "llm_calls",
     ]
 
     for table in related_tables:
@@ -310,6 +309,120 @@ def test_deleting_trip_cascades_to_related_records(db):
 
         assert count == 0, f"{table} was not cascaded"
 
+def test_usage_records_survive_trip_deletion(db):
+    now = datetime.now(timezone.utc).isoformat()
+    db.execute(
+        "INSERT INTO airports (iata, name, city, country_code) "
+        "VALUES ('HYD', 'Hyderabad Airport', 'Hyderabad', 'IN'), "
+        "('BKK', 'Bangkok Airport', 'Bangkok', 'TH')"
+    )
+    create_trip(db, "trip-delete", now)
+
+    db.execute(
+        "INSERT INTO provider_calls "
+        "(trip_id, provider, counts_against_quota, called_at) "
+        "VALUES ('trip-delete', 'serpapi', 1, ?)",
+        (now,),
+    )
+    db.execute(
+        "INSERT INTO llm_calls (trip_id, purpose, model) "
+        "VALUES ('trip-delete', 'test', 'mock-model')"
+    )
+
+    db.execute("DELETE FROM trips WHERE trip_id = 'trip-delete'")
+
+    for table in ("provider_calls", "llm_calls"):
+        total = db.execute(
+            f"SELECT COUNT(*) FROM {table}"
+        ).fetchone()[0]
+        unlinked = db.execute(
+            f"SELECT COUNT(*) FROM {table} WHERE trip_id IS NULL"
+        ).fetchone()[0]
+
+        assert total == 1
+        assert unlinked == 1
+
+
+@pytest.mark.parametrize(
+    "column",
+    ["flight_budget_inr", "hotel_budget_inr"],
+)
+def test_budgets_must_be_above_zero(db, column):
+    db.execute(
+        "INSERT INTO airports (iata, name, city, country_code) "
+        "VALUES ('HYD', 'Hyderabad Airport', 'Hyderabad', 'IN'), "
+        "('BKK', 'Bangkok Airport', 'Bangkok', 'TH')"
+    )
+
+    with pytest.raises(Exception):
+        db.execute(
+            f"INSERT INTO trips "
+            f"(trip_id, origin_iata, destination_iata, {column}) "
+            "VALUES ('trip-budget', 'HYD', 'BKK', 0)"
+        )
+
+
+def test_same_offer_can_be_saved_for_two_trips(db):
+    db.execute(
+        "INSERT INTO airports (iata, name, city, country_code) "
+        "VALUES ('HYD', 'Hyderabad Airport', 'Hyderabad', 'IN'), "
+        "('BKK', 'Bangkok Airport', 'Bangkok', 'TH')"
+    )
+    now = datetime.now(timezone.utc).isoformat()
+
+    for trip_id in ("trip-a", "trip-b"):
+        create_trip(db, trip_id, now)
+
+        db.execute(
+            "INSERT INTO flight_offers "
+            "(offer_id, trip_id, provider, price_inr) "
+            "VALUES ('FL001', ?, 'mock', 8500)",
+            (trip_id,),
+        )
+        db.execute(
+            "INSERT INTO hotel_offers "
+            "(offer_id, trip_id, provider, total_price_inr) "
+            "VALUES ('HT001', ?, 'mock', 15000)",
+            (trip_id,),
+        )
+        db.execute(
+            "INSERT INTO combinations "
+            "(trip_id, flight_offer_id, hotel_offer_id, total_inr) "
+            "VALUES (?, 'FL001', 'HT001', 23500)",
+            (trip_id,),
+        )
+
+    assert db.execute(
+        "SELECT COUNT(*) FROM flight_offers WHERE offer_id = 'FL001'"
+    ).fetchone()[0] == 2
+
+    assert db.execute(
+        "SELECT COUNT(*) FROM hotel_offers WHERE offer_id = 'HT001'"
+    ).fetchone()[0] == 2
+
+
+def test_init_db_loads_airports_from_csv(tmp_path):
+    csv_file = tmp_path / "airports.csv"
+    csv_file.write_text(
+        "iata,name,city,country_code,latitude,longitude,timezone\n"
+        "HYD,Rajiv Gandhi International Airport,Hyderabad,IN,17.24,78.43,Asia/Kolkata\n"
+        "BKK,Suvarnabhumi Airport,Bangkok,TH,13.69,100.75,Asia/Bangkok\n",
+        encoding="utf-8",
+    )
+
+    conn = connect(":memory:")
+    try:
+        init_db(conn, airports_csv=csv_file)
+        init_db(conn, airports_csv=csv_file)
+
+        assert conn.execute(
+            "SELECT COUNT(*) FROM airports"
+        ).fetchone()[0] == 2
+
+        now = datetime.now(timezone.utc).isoformat()
+        create_trip(conn, "trip-airports", now)
+    finally:
+        conn.close()
 
 def test_cleanup_deletes_old_trip_and_keeps_recent_trip(db):
     now = datetime(2026, 12, 23, 12, 0, 0, tzinfo=timezone.utc)
