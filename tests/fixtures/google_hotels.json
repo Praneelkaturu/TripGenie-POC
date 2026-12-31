@@ -1,0 +1,65 @@
+{
+  "search_metadata": {
+    "status": "Success"
+  },
+  "properties": [
+    {
+      "name": "Grand Bangkok Hotel",
+      "property_token": "sample_property_token_001",
+      "hotel_class": "5-star hotel",
+      "overall_rating": 4.6,
+      "reviews": 1250,
+      "location_rating": 4.4,
+      "gps_coordinates": {
+        "latitude": 13.7563,
+        "longitude": 100.5018
+      },
+      "amenities": ["Free Wi-Fi", "Pool", "Restaurant"],
+      "nearby_places": [
+        {"name": "Central Bangkok"},
+        {"name": "BTS Station"}
+      ],
+      "total_rate": {
+        "extracted_lowest": 25000
+      },
+      "rate_per_night": {
+        "extracted_lowest": 5000
+      },
+      "prices": [
+        {
+          "source": "Example Booking",
+          "free_cancellation": true,
+          "link": "https://example.com/hotel/001"
+        }
+      ]
+    },
+    {
+      "name": "City Budget Hotel",
+      "property_token": "sample_property_token_002",
+      "hotel_class": "3-star hotel",
+      "overall_rating": 4.1,
+      "reviews": 420,
+      "location_rating": 4.0,
+      "amenities": ["Free Wi-Fi"],
+      "nearby_places": [
+        {"name": "City Centre"}
+      ],
+      "rate_per_night": {
+        "extracted_lowest": 2000
+      },
+      "prices": [
+        {
+          "source": "Example Booking",
+          "free_cancellation": false
+        }
+      ]
+    },
+    {
+      "name": "Hotel Without Price",
+      "property_token": "sample_property_token_003",
+      "hotel_class": "4-star hotel",
+      "overall_rating": 4.3,
+      "reviews": 300
+    }
+  ]
+}
