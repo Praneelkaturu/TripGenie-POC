@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 import re
 
 from agents.templates import hotel_summary
@@ -47,9 +47,20 @@ async def run_hotel_agent(
                     f"{offer.offer_id} has unknown hotel rating."
                 )
 
-            if offer.taxes_included == "unknown":
+            if offer.location_rating is None:
+                warnings.append(
+                    f"{offer.offer_id} has unknown location rating."
+                )
+
+            if offer.taxes_included is None or offer.taxes_included == "unknown":
                 warnings.append(
                     f"{offer.offer_id} has unknown tax information."
+                )
+
+            if offer.free_cancellation is None:
+                warnings.append(
+                    f"{offer.offer_id} has unknown free cancellation; "
+                    f"treated as not free."
                 )
 
             valid_offers.append(offer)

@@ -156,3 +156,52 @@ async def test_hotel_agent_redacts_api_key(sample_request, sample_destination):
     assert result.status == "failed"
     assert "TEST_SECRET_456" not in result.error
     assert "[REDACTED]" in result.error
+
+class UnknownHotelValuesProvider:
+    def __init__(self, hotel):
+        self.hotel = hotel
+
+    async def search(self, req, destination):
+        return [self.hotel]
+
+    async def get_booking_url(self, offer, req):
+        return None
+
+
+@pytest.mark.asyncio
+async def test_hotel_agent_warns_for_unknown_location_and_cancellation(
+    sample_request,
+    sample_destination,
+):
+    from datetime import datetime, timezone
+    from core.schemas import HotelOffer
+
+    hotel = HotelOffer(
+        offer_id="HT900",
+        provider="mock",
+        name="Lake View",
+        hotel_class=4,
+        overall_rating=4.2,
+        location_rating=None,
+        free_cancellation=None,
+        taxes_included="yes",
+        total_price_inr=18000,
+        checked_at=datetime.now(timezone.utc),
+    )
+
+    result = await run_hotel_agent(
+        UnknownHotelValuesProvider(hotel),
+        sample_request,
+        sample_destination,
+        "mock",
+    )
+
+    assert result.status == "success"
+    assert any(
+        "location rating" in warning.lower()
+        for warning in result.warnings
+    )
+    assert any(
+        "free cancellation" in warning.lower()
+        for warning in result.warnings
+    )
