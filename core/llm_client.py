@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 import json
 import re
 from datetime import datetime, timezone
@@ -8,14 +8,11 @@ import ollama
 from pydantic import BaseModel, ValidationError
 
 from config.model_config import (
-    OLLAMA_HOST,
-    OLLAMA_MODEL,
     NUM_CTX,
     NUM_PREDICT,
     KEEP_ALIVE,
     LLM_TIMEOUT_S,
 )
-from storage.database import connect
 from utils.logger import get_logger, redact
 
 
@@ -111,7 +108,7 @@ class LLMClient:
 
     async def warm_up(self) -> None:
         async with self._semaphore:
-            await asyncio.wait_for(
+            response = await asyncio.wait_for(
                 self.client.chat(
                     model=self.model,
                     messages=[
@@ -130,6 +127,7 @@ class LLMClient:
                 ),
                 timeout=LLM_TIMEOUT_S,
             )
+            self._log_call(response)
 
     async def generate_json(
         self,
@@ -137,7 +135,7 @@ class LLMClient:
         system_prompt: str,
         facts: dict,
         schema: Type[BaseModel],
-        trip_id: Optional[str] = None,
+        trip_id: Optional[int] = None,
     ) -> Optional[BaseModel]:
 
         data_block = json.dumps(
@@ -268,8 +266,8 @@ class LLMClient:
 
         async with self._semaphore:
             try:
-                stream = await asyncio.wait_for(
-                    self.client.chat(
+                async def consume_stream():
+                    stream = await self.client.chat(
                         model=self.model,
                         messages=[
                             {
@@ -292,13 +290,21 @@ class LLMClient:
                         },
                         keep_alive=KEEP_ALIVE,
                         think=False,
-                    ),
-                    timeout=LLM_TIMEOUT_S,
-                )
+                    )
 
-                async for chunk in stream:
-                    content = chunk.message.content
-                    if content:
+                    last_chunk = None
+
+                    async for chunk in stream:
+                        last_chunk = chunk
+                        content = chunk.message.content
+                        if content:
+                            yield content
+
+                    if last_chunk is not None:
+                        self._log_call(last_chunk)
+
+                async with asyncio.timeout(LLM_TIMEOUT_S):
+                    async for content in consume_stream():
                         yield content
 
             except Exception as exc:

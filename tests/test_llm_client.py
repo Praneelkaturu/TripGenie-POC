@@ -271,3 +271,107 @@ async def test_generate_json_timeout_returns_none_without_retry(monkeypatch):
 
     assert result is None
     assert calls == 1
+
+
+@pytest.mark.asyncio
+async def test_stream_text_timeout_covers_full_stream(monkeypatch):
+    import core.llm_client as llm_module
+
+    monkeypatch.setattr(llm_module, "LLM_TIMEOUT_S", 0.05)
+
+    client = LLMClient(
+        host="http://localhost:11434",
+        model="qwen3.5:4b",
+    )
+
+    async def fake_stream():
+        yield fake_response("Started")
+        await asyncio.sleep(0.2)
+        yield fake_response("Finished")
+
+    async def fake_chat(**kwargs):
+        return fake_stream()
+
+    client.client.chat = fake_chat
+
+    with pytest.raises(TimeoutError):
+        async for _ in client.stream_text(
+            purpose="timeout test",
+            system_prompt="Test streaming.",
+            facts={},
+        ):
+            pass
+
+
+@pytest.mark.asyncio
+async def test_warm_up_logs_database_call():
+    from storage.database import connect, init_db
+
+    conn = connect(":memory:")
+    init_db(conn)
+
+    client = LLMClient(
+        host="http://localhost:11434",
+        model="qwen3.5:4b",
+        conn=conn,
+    )
+
+    async def fake_chat(**kwargs):
+        return fake_response("OK")
+
+    client.client.chat = fake_chat
+
+    await client.warm_up()
+
+    row = conn.execute(
+        "SELECT model, prompt_tokens, completion_tokens FROM llm_calls"
+    ).fetchone()
+
+    assert row["model"] == "qwen3.5:4b"
+    assert row["prompt_tokens"] == 10
+    assert row["completion_tokens"] == 5
+
+    conn.close()
+
+
+@pytest.mark.asyncio
+async def test_stream_text_logs_completed_database_call():
+    from storage.database import connect, init_db
+
+    conn = connect(":memory:")
+    init_db(conn)
+
+    client = LLMClient(
+        host="http://localhost:11434",
+        model="qwen3.5:4b",
+        conn=conn,
+    )
+
+    async def fake_stream():
+        yield fake_response("Hello ")
+        yield fake_response("TripGenie")
+
+    async def fake_chat(**kwargs):
+        return fake_stream()
+
+    client.client.chat = fake_chat
+
+    chunks = [
+        chunk
+        async for chunk in client.stream_text(
+            purpose="greeting",
+            system_prompt="Say hello.",
+            facts={"name": "TripGenie"},
+        )
+    ]
+
+    row = conn.execute(
+        "SELECT model, prompt_tokens, completion_tokens FROM llm_calls"
+    ).fetchone()
+
+    assert chunks == ["Hello ", "TripGenie"]
+    assert row["model"] == "qwen3.5:4b"
+    assert row["prompt_tokens"] == 10
+    assert row["completion_tokens"] == 5
+
+    conn.close()
